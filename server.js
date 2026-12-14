@@ -22,6 +22,7 @@ const VIEW_W = 900, VIEW_H = 560;
 const TICK = 60, SEND_EVERY = 2;
 const MAX_PLAYERS = 12;
 const MAX_PADS = 10, MAX_PORTALS = 5, MAX_LAUNCHERS = 8, MAX_BARRIERS = 6;
+const SMOKE_R = 140; // hide radius for smoke clouds
 const COLORS = ['#4cc9f0', '#80ed99', '#ffd166', '#c77dff', '#ff9f1c', '#06d6a0',
   '#f78fb3', '#a7c957', '#90e0ef', '#e9c46a', '#b8c0ff', '#ffafcc'];
 
@@ -52,8 +53,8 @@ const AB = {
     if (mine.length >= 2) r.decoys.splice(r.decoys.indexOf(mine[0]), 1);
     r.decoys.push({ i: r.dId++, o: p.id, x: p.x, y: p.y, dx: p.face.x, dy: p.face.y, life: 6 });
   } },
-  smoke: { role: 'hider', name: 'Smoke', cd: 14, desc: 'Cloud that hides hiders inside from the tagger', use(r, p) {
-    r.smokes.push({ i: r.dId++, x: p.x, y: p.y, life: 6 });
+  smoke: { role: 'hider', name: 'Smoke', cd: 22, desc: 'Large cloud that hides hiders inside from the tagger', use(r, p) {
+    r.smokes.push({ i: r.dId++, x: p.x, y: p.y, life: 8 });
   } },
   mine: { role: 'hider', name: 'Stun mine', cd: 15, desc: 'Hidden trap that stuns the tagger for 1.5s', use(r, p) { addTrap(r, p, 'mine'); } },
   blink: { role: 'hider', name: 'Blink', cd: 10, desc: 'Teleport a short way forward', use(r, p) {
@@ -580,8 +581,8 @@ const mask = (p) => (p.fx.dash > 0 ? 1 : 0) | (p.fx.sprint > 0 ? 2 : 0) | (p.fx.
   (p.fx.launch > 0 ? 128 : 0);
 
 const inView = (v, o) => Math.abs(v.x - o.x) <= VIEW_W / 2 + 40 && Math.abs(v.y - o.y) <= VIEW_H / 2 + 40;
-const smoked = (r, h, v) => r.smokes.some((s) => dist(h, s) < 80) && dist(h, v) > 45 &&
-  !r.smokes.some((s) => dist(h, s) < 80 && dist(v, s) < 80);
+const smoked = (r, h, v) => r.smokes.some((s) => dist(h, s) < SMOKE_R) && dist(h, v) > 45 &&
+  !r.smokes.some((s) => dist(h, s) < SMOKE_R && dist(v, s) < SMOKE_R);
 
 function snapshotFor(r, v) {
   const live = r.phase === 'hiding' || r.phase === 'playing';
@@ -641,7 +642,7 @@ function mapPayload(r) {
     barriers: r.barriers.map((b) => ({
       x: b.x, y: b.y, w: b.w, h: b.h, bx: b.btn.x, by: b.btn.y, o: b.open ? 1 : 0,
     })),
-    mapId: r.mapId, maps: MAP_LIST,
+    mapId: r.mapId, maps: MAP_LIST, smokeR: SMOKE_R,
     placeTypes: Object.entries(PLACE_TYPES).map(([id, t]) => ({ id, name: t.name, parts: t.parts, desc: t.desc })),
   };
 }
@@ -759,4 +760,4 @@ setInterval(() => {
   }
 }, 25000);
 
-server.listen(PORT, () => console.log(`Tag game running on port ${PORT}`));
+server.listen(PORT, '0.0.0.0', () => console.log(`Tag game running on port ${PORT}`));
